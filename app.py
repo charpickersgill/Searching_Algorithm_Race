@@ -1,13 +1,12 @@
 """
-CISC 121 Final Project
-Step 4 — Add Interactivity with a Python UI Library (Gradio)
+CISC 121 Final Project — Search Race (Linear vs Binary Search)
 
-This Gradio app:
-- Takes a list of integers + a target integer
-- Validates inputs and displays friendly error messages
-- Sorts the list using Selection Sort (preprocessing for Binary Search)
+Gradio app that:
+- Takes an integer list + target integer
+- Validates input and shows clear error messages
+- Sorts a copy of the list using Selection Sort (for Binary Search)
 - Runs Linear Search (original list) and Binary Search (sorted list)
-- Shows step-by-step traces + comparison counts + summary (who is more efficient)
+- Outputs step-by-step traces + comparison counts + a summary winner
 """
 
 import gradio as gr
@@ -16,8 +15,8 @@ import gradio as gr
 # -----------------------------
 # Input parsing + validation
 # -----------------------------
-def parseIntegerList(list_string: str):
-    """Return (list_of_ints, error_message)."""
+def parse_integer_list(list_string: str):
+    """Return (list_of_ints, error_message). Accepts commas or spaces."""
     if list_string is None or list_string.strip() == "":
         return None, "Error: List cannot be empty. Enter integers separated by commas or spaces."
 
@@ -35,11 +34,10 @@ def parseIntegerList(list_string: str):
     return numbers, None
 
 
-def parseTargetValue(target_string: str):
+def parse_target_value(target_string: str):
     """Return (target_int, error_message)."""
     if target_string is None or target_string.strip() == "":
         return None, "Error: Target cannot be empty."
-
     try:
         return int(target_string.strip()), None
     except ValueError:
@@ -49,24 +47,25 @@ def parseTargetValue(target_string: str):
 # -----------------------------
 # Selection Sort (preprocessing)
 # -----------------------------
-def selectionSortIntegerList(integer_list):
-    """Return (sorted_list, sort_steps_text)."""
-    sorted_list = integer_list[:]
+def selection_sort_integer_list(integer_list):
+    """Return (sorted_list, sort_trace_text)."""
+    sorted_list = integer_list[:]  # copy so original remains unchanged
     steps = []
-    n = len(sorted_list)
 
     steps.append("Selection Sort (preprocessing for Binary Search):")
     steps.append(f"Start: {sorted_list}")
 
+    n = len(sorted_list)
     for i in range(n - 1):
         min_index = i
+
         for j in range(i + 1, n):
             if sorted_list[j] < sorted_list[min_index]:
                 min_index = j
 
         if min_index != i:
             sorted_list[i], sorted_list[min_index] = sorted_list[min_index], sorted_list[i]
-            steps.append(f"Pass {i+1}: swap index {i} with min_index {min_index} → {sorted_list}")
+            steps.append(f"Pass {i+1}: swap i={i} with min_index={min_index} → {sorted_list}")
         else:
             steps.append(f"Pass {i+1}: index {i} already smallest → {sorted_list}")
 
@@ -75,9 +74,9 @@ def selectionSortIntegerList(integer_list):
 
 
 # -----------------------------
-# Searching algorithms + traces
+# Searches + traces
 # -----------------------------
-def runLinearSearch(integer_list, target_value):
+def run_linear_search(integer_list, target_value):
     """Return (found_index, comparisons, trace_text)."""
     comparisons = 0
     trace = []
@@ -98,7 +97,7 @@ def runLinearSearch(integer_list, target_value):
     return -1, comparisons, "\n".join(trace)
 
 
-def runBinarySearch(sorted_list, target_value):
+def run_binary_search(sorted_list, target_value):
     """Return (found_index, comparisons, trace_text)."""
     low = 0
     high = len(sorted_list) - 1
@@ -127,12 +126,12 @@ def runBinarySearch(sorted_list, target_value):
             trace.append("Target smaller → search LEFT half\n")
             high = mid - 1
 
-    trace.append(" Target not found")
+    trace.append("Target not found")
     trace.append(f"Total comparisons: {comparisons}")
     return -1, comparisons, "\n".join(trace)
 
 
-def compareSearchEfficiency(lin_comp, bin_comp):
+def compare_search_efficiency(lin_comp, bin_comp):
     if lin_comp < bin_comp:
         return "Linear Search"
     if bin_comp < lin_comp:
@@ -143,27 +142,22 @@ def compareSearchEfficiency(lin_comp, bin_comp):
 # -----------------------------
 # Gradio controller
 # -----------------------------
-def runSearchRace(list_string, target_string):
-    # Validate list
-    integer_list, list_error = parseIntegerList(list_string)
+def run_search_race(list_string, target_string):
+    integer_list, list_error = parse_integer_list(list_string)
     if list_error is not None:
         return list_error, "", "", ""
 
-    # Validate target
-    target_value, target_error = parseTargetValue(target_string)
+    target_value, target_error = parse_target_value(target_string)
     if target_error is not None:
         return target_error, "", "", ""
 
-    # Sort for binary search
-    sorted_list, sort_trace = selectionSortIntegerList(integer_list)
+    sorted_list, sort_trace = selection_sort_integer_list(integer_list)
 
-    # Run searches
-    lin_index, lin_comp, lin_trace = runLinearSearch(integer_list, target_value)
-    bin_index, bin_comp, bin_trace = runBinarySearch(sorted_list, target_value)
+    lin_index, lin_comp, lin_trace = run_linear_search(integer_list, target_value)
+    bin_index, bin_comp, bin_trace = run_binary_search(sorted_list, target_value)
 
-    winner = compareSearchEfficiency(lin_comp, bin_comp)
+    winner = compare_search_efficiency(lin_comp, bin_comp)
 
-    # Summary
     summary_lines = []
     summary_lines.append("RESULT SUMMARY")
     summary_lines.append(f"Original list (Linear Search): {integer_list}")
@@ -186,7 +180,7 @@ def runSearchRace(list_string, target_string):
 
 
 # -----------------------------
-# Simple, beginner-friendly UI
+# Simple UI
 # -----------------------------
 with gr.Blocks() as demo:
     gr.Markdown(
@@ -194,7 +188,7 @@ with gr.Blocks() as demo:
 # 🔍 Search Race (Linear vs Binary)
 
 Enter a list of integers and a target integer.  
-The app will **sort the list using Selection Sort** (for Binary Search), then show step-by-step traces for both searches.
+The app validates input, sorts using **Selection Sort** (for Binary Search), then shows step-by-step traces for both searches.
         """
     )
 
@@ -216,7 +210,7 @@ The app will **sort the list using Selection Sort** (for Binary Search), then sh
     binary_output = gr.Textbox(label="Binary Search Steps", lines=14)
 
     run_button.click(
-        fn=runSearchRace,
+        fn=run_search_race,
         inputs=[list_input, target_input],
         outputs=[summary_output, sort_output, linear_output, binary_output]
     )

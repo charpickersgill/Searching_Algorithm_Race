@@ -16,12 +16,6 @@ short_description: Binary Search and Linear Search to Find Target Value
 
 ---
 
-## Demo Video / GIF / Screenshot of Test
-
-(Add screenshots, demo GIF, or short video here)
-
----
-
 ## Problem Breakdown & Computational Thinking
 
 ### Chosen Algorithm: Searching Algorithm
